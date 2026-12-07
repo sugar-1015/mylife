@@ -183,7 +183,7 @@ const HCAT={gym:['筋トレ','var(--c1)'],move:['運動','var(--move)'],self:['�
 const Hb=(name,cat,goal)=>({id:uid(),name,cat,goal});
 const DEFH=()=>[Hb('筋トレ（腕立て・スクワット）','gym',3),Hb('30分歩く','move',5),Hb('ストレッチ10分','health',7),Hb('水を1.5L飲む','health',7),Hb('読書15分','self',5),Hb('日記・1日の振り返り','self',4)];
 const EXS=['腕立て伏せ','スクワット','腹筋','プランク','懸垂','ランジ','ベンチプレス','デッドリフト','ダンベルカール','ランニング'];
-const WHEN={wake:['起きてすぐ',-1],morning:['朝',540],noon:['お昼',750],afternoon:['午後',900],evening:['夕方〜夜',1170],night:['夜',1290]};
+const WHEN={wake:['起きてすぐ',-1],morning:['朝',540],noon:['お昼',750],afternoon:['午後',900],evening:['夕方〜夜',1170],night:['夜',1290],any:['指定なし',null]};
 const SHPDEF=()=>[['1','09:00','18:00'],['2','13:00','22:00'],['3','22:00','07:00']];
 const ADEF=()=>({on:false,sleep:6,bed:'00:00',items:[{id:uid(),label:'朝ごはん・準備',kind:'meal',h:0.5,when:'wake'},{id:uid(),label:'昼ごはん',kind:'meal',h:1,when:'noon'},{id:uid(),label:'夜ごはん',kind:'meal',h:1,when:'evening'},{id:uid(),label:'運動・筋トレ',kind:'move',h:0.5,when:'evening'},{id:uid(),label:'自由時間',kind:'free',h:2,when:'night'},{id:uid(),label:'開発時間',kind:'dev',h:2,when:'afternoon'}]});
 const SHXDEF=()=>({prep:30,commute:30,brk:60});
@@ -374,13 +374,13 @@ function gapsIn(a,b,busy){const g=[];let t=a;for(const[x,y]of busy){if(y<=t)cont
 function place(gs,need,pref){let best=null;for(const[a,b]of gs)if(b-a>=need){const s=Math.min(Math.max(pref,a),b-need);if(!best||Math.abs(s-pref)<Math.abs(best[0]-pref))best=[s,s+need]}
  if(best)return{iv:best,full:true};let big=null;for(const g of gs)if(!big||g[1]-g[0]>big[1]-big[0])big=g;return big?{iv:big,full:false}:null}
 function memo(k,f){const key=aVer+'|'+remoteBk.length;if(aKey!==key){aKey=key;aCache={}}return k in aCache?aCache[k]:(aCache[k]=f())}
-function sleepNight(d){return memo('s'+ymd(d),()=>{const A=plan.auto,ds=d.getTime(),S=Math.round(A.sleep*60)*MIN;let pb=tm(A.bed);if(pb<720)pb+=DAY;const pref=ds+pb*MIN,a=ds+900*MIN,b=ds+(DAY+1080)*MIN;
- const r=place(gapsIn(a,b,busyIn(a,b)),S,pref);if(!r)return{s:pref,e:pref,warn:'睡眠の時間がとれません'};return{s:r.iv[0],e:r.iv[1],warn:r.full?'':`睡眠が${h1((r.iv[1]-r.iv[0])/MIN)}しかとれません`}})}
+function sleepNight(d){return memo('s'+ymd(d),()=>{const A=plan.auto,ds=d.getTime(),S=Math.round(A.sleep*60)*MIN;const a=ds+900*MIN,b=ds+(DAY+1080)*MIN,G=gapsIn(a,b,busyIn(a,b));let pref,gs=G;if(A.bed){let pb=tm(A.bed);if(pb<720)pb+=DAY;pref=ds+pb*MIN}else{const fit=G.filter(g=>g[1]-g[0]>=S).sort((x,y)=>(y[1]-y[0])-(x[1]-x[0]));if(fit.length)gs=[fit[0]];pref=ds+(DAY+180)*MIN-S/2}
+ const r=place(gs,S,pref);if(!r)return{s:pref,e:pref,warn:'睡眠の時間がとれません'};return{s:r.iv[0],e:r.iv[1],warn:r.full?'':`睡眠が${h1((r.iv[1]-r.iv[0])/MIN)}しかとれません`}})}
 function autoDay(d){return memo('d'+ymd(d),()=>{const A=plan.auto,ds=d.getTime(),a=sleepNight(addD(d,-1)).e,b=sleepNight(d).s,busy=busyIn(a,b),out=[],warn=[];
  const brks=shiftX(a,b).filter(x=>x.brk);
- for(const it of A.items){const need=Math.round((+it.h||0)*60)*MIN;if(!need)continue;const wv=(WHEN[it.when]||WHEN.evening)[1],pref=wv<0?a:ds+wv*MIN-need/2;
-  if(it.kind==='meal'&&wv>=0&&brks.some(x=>allEv().some(e=>e.cat==='shift'&&e.start<=ds+wv*MIN&&e.end>ds+wv*MIN)&&x.s<b&&x.e>a))continue;
-  const g=gapsIn(a,b,merge([...busy,...out.map(x=>[x.s,x.e])])),r=place(g,need,pref);
+ for(const it of A.items){const need=Math.round((+it.h||0)*60)*MIN;if(!need)continue;const wv=(WHEN[it.when]||WHEN.evening)[1];let pref=wv<0?a:ds+wv*MIN-need/2,ga=null;if(wv===null){const g0=gapsIn(a,b,merge([...busy,...out.map(x=>[x.s,x.e])])).filter(g=>g[1]-g[0]>=need).sort((x,y)=>(y[1]-y[0])-(x[1]-x[0]))[0];if(g0){ga=[g0];pref=(g0[0]+g0[1]-need)/2}}
+  if(it.kind==='meal'&&wv!==null&&wv>=0&&brks.some(x=>allEv().some(e=>e.cat==='shift'&&e.start<=ds+wv*MIN&&e.end>ds+wv*MIN)&&x.s<b&&x.e>a))continue;
+  const g=ga||gapsIn(a,b,merge([...busy,...out.map(x=>[x.s,x.e])])),r=place(g,need,pref);
   if(!r){warn.push(`${it.label}の時間がとれません`);continue}out.push({s:r.iv[0],e:r.iv[1],t:it.label,k:it.kind});if(!r.full)warn.push(`${it.label}は${h1((r.iv[1]-r.iv[0])/MIN)}しかとれません`)}
  const sn=sleepNight(d);if(sn.warn)warn.push(sn.warn);return{items:out,warn}})}
 function lifeOn(d){const ds0=d.getTime(),de0=addD(d,1).getTime(),sx=shiftX(ds0-DAY*MIN,de0+DAY*MIN).filter(x=>x.e>ds0&&x.s<de0).map(x=>({s:Math.max(x.s,ds0),e:Math.min(x.e,de0),rs:x.s,re:x.e,t:x.t,k:x.k,life:1}));const base=[...fixedOn(d),...sx];if(!plan.auto.on)return base;const ak=autoKinds(),ds=d.getTime(),de=addD(d,1).getTime(),out=[...sx],add=(s,e,t,k)=>{if(e>ds&&s<de&&e>s)out.push({s:Math.max(s,ds),e:Math.min(e,de),rs:s,re:e,t,k,life:1,auto:1})};
@@ -399,7 +399,7 @@ function shiftCard(){const t0=addD(mon(today()),shW*7),rows=[...Array(14)].map((
 function autoCard(){const A=plan.auto;
  return`<div class="card"><div class="row"><h2 style="margin:0;flex:1">シフトに合わせて自動調整</h2><button class="${A.on?'pri':''}" data-auto aria-pressed="${A.on}">${A.on?'オン':'オフ'}</button></div>
  <p class="note">オンにすると、シフトや予定の入り方に合わせて、睡眠と下の時間を毎日自動で確保します。入りきらない日は「今日」タブに注意が出ます。オンの間は、下の「毎日の生活ブロック」の代わりにこの設定が使われます。食事・運動・自由時間・開発時間など、毎日確保したいものを並べてください（上から順に入れます）。</p>
- <div class="grid"><label>確保する睡眠<select data-au="sleep">${[4,4.5,5,5.5,6,6.5,7,7.5,8,8.5,9].map(v=>`<option value="${v}"${+A.sleep===v?' selected':''}>${v}時間</option>`).join('')}</select></label><label>なるべく寝たい時間<input type="time" data-au="bed" value="${esc(A.bed)}"></label></div>
+ <div class="grid"><label>確保する睡眠<select data-au="sleep">${[4,4.5,5,5.5,6,6.5,7,7.5,8,8.5,9].map(v=>`<option value="${v}"${+A.sleep===v?' selected':''}>${v}時間</option>`).join('')}</select></label><label>なるべく寝たい時間<select data-au="bed"><option value=""${A.bed?'':' selected'}>なし（空いている時間で自動）</option>${(()=>{const o=[];for(let m=18*60;m<=36*60;m+=30)o.push(String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0'));if(A.bed&&!o.includes(A.bed))o.push(A.bed);return o.map(v=>`<option value="${v}"${A.bed===v?' selected':''}>${v}</option>`).join('')})()}</select></label></div>
  ${A.items.map(it=>`<div class="hedit" data-ai="${esc(it.id)}"><label>名前<input data-ait="label" value="${esc(it.label)}"></label><label>種類<select data-ait="kind">${Object.entries(AKIND).map(([k,n])=>`<option value="${k}"${it.kind===k?' selected':''}>${n}</option>`).join('')}</select></label><label>1日の時間<select data-ait="h">${[0.5,1,1.5,2,2.5,3,4,5,6].map(v=>`<option value="${v}"${+it.h===v?' selected':''}>${v}時間</option>`).join('')}</select></label><label>いつ<select data-ait="when">${Object.entries(WHEN).map(([k,v])=>`<option value="${k}"${it.when===k?' selected':''}>${v[0]}</option>`).join('')}</select></label><button data-aidel="${esc(it.id)}">削除</button></div>`).join('')}
  <div class="row" style="margin-top:8px"><button data-aiadd>＋ 確保したい時間を追加</button></div></div>`}
 
@@ -455,7 +455,7 @@ ${plan.habits.map(h=>`${h.name} cat=${h.cat} 今日${done(dk,h.id)?'済':'未'} 
 ${[...plan.workouts].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10).map(w=>`${w.date} ${w.ex} ${w.kg}kg×${w.reps}回×${w.sets}セット`).join('\n')||'なし'}
 【体重】${bd.map(x=>x[0]+':'+x[1]+'kg').join(', ')||'なし'}
 【予約受付設定】${JSON.stringify(plan.book)}
-【自動調整】${plan.auto.on?'オン':'オフ'} 睡眠${plan.auto.sleep}時間 なるべく${plan.auto.bed}に就寝 / ${plan.auto.items.map(x=>x.label+x.h+'時間').join('、')} / シフト1〜3=${plan.shp.map(p=>p[0]+':'+p[1]+'-'+p[2]).join(' ')} / 準備${plan.shx.prep}分 通勤片道${plan.shx.commute}分 休憩${plan.shx.brk}分（シフトは予定一覧の[shift]）
+【自動調整】${plan.auto.on?'オン':'オフ'} 睡眠${plan.auto.sleep}時間 ${plan.auto.bed?'なるべく'+plan.auto.bed+'に就寝':'就寝時刻の指定なし'} / ${plan.auto.items.map(x=>x.label+x.h+'時間').join('、')} / シフト1〜3=${plan.shp.map(p=>p[0]+':'+p[1]+'-'+p[2]).join(' ')} / 準備${plan.shx.prep}分 通勤片道${plan.shx.commute}分 休憩${plan.shx.brk}分（シフトは予定一覧の[shift]）
 【最近の日記】${Object.entries(plan.diary).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,3).map(([k,v])=>`${k} 気分${v.mood||'-'}/5 ${String(v.text||'').slice(0,120)}`).join(' / ')||'なし'}
 【メモ】${plan.notes.slice(-10).map(n=>n.title).join('、')||'なし'}`}
 const RULES=()=>`あなたは「マイライフ」アプリに住んでいるAIコーチです。持ち主は${plan.book.name||'ユーザー'}さんで、日程管理が苦手で、生活習慣を整えて健康になりたい・筋トレや自分磨きもしたいと思っています。
