@@ -19,7 +19,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
 .wrap{max-width:1080px;margin:0 auto;padding:0 max(4vw,14px) 64px}
-.hero{background:radial-gradient(120% 140% at 100% 0%,rgb(255 255 255/.35),transparent 55%),var(--grad);color:#fff;padding:clamp(26px,4vw,48px) max(4vw,14px) clamp(56px,6vw,76px);position:relative;overflow:hidden}
+.hero{background:radial-gradient(120% 140% at 100% 0%,rgb(255 255 255/.35),transparent 55%),var(--grad);color:#fff;padding:clamp(22px,4vw,44px) max(4vw,14px) clamp(44px,5vw,64px);position:relative;overflow:hidden}
 :root[data-theme=dark] .hero{background:radial-gradient(120% 140% at 100% 0%,rgb(255 200 120/.18),transparent 55%),linear-gradient(120deg,#6b1f3d,#a3402e 60%,#b47a24)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .hero{background:radial-gradient(120% 140% at 100% 0%,rgb(255 200 120/.18),transparent 55%),linear-gradient(120deg,#6b1f3d,#a3402e 60%,#b47a24)}}
 .hero::after{content:"";position:absolute;right:-8%;bottom:-60%;width:46vw;max-width:520px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgb(255 240 200/.55),rgb(255 240 200/0) 70%);pointer-events:none}
@@ -37,9 +37,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Got
 h1{font:800 clamp(32px,5vw,52px)/1.05 "M PLUS Rounded 1c",sans-serif;margin:0;text-wrap:balance;letter-spacing:.01em}
 h2{font:700 20px/1.3 "M PLUS Rounded 1c",sans-serif;margin:0 0 10px}
 .sub{color:var(--mute);font-size:14px;margin:4px 0 0}
-nav.tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:-30px auto 22px;width:fit-content;max-width:100%;background:var(--paper);border-radius:26px;padding:6px;position:relative;z-index:2;box-shadow:0 10px 30px rgb(80 30 20/.14);scrollbar-width:none}
-nav.tabs button{flex:none;border:0;background:none;color:var(--mute);padding:8px 16px;border-radius:999px;font:inherit;font-size:15px;min-height:40px;cursor:pointer}
-nav.tabs button{font-weight:700}nav.tabs button[aria-selected=true]{background:var(--grad);color:#fff;box-shadow:0 4px 12px rgb(255 95 80/.35)}
+nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:50;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;width:min(520px,calc(100% - 16px));background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:24px;padding:6px;box-shadow:0 10px 30px rgb(80 30 20/.22)}
+nav.tabs button{border:0;background:none;color:var(--mute);padding:4px 2px;border-radius:18px;font:inherit;font-size:12px;font-weight:700;min-height:52px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;white-space:nowrap}
+nav.tabs button i{font-style:normal;font-size:20px;line-height:1}
+nav.tabs button[aria-selected=true]{background:var(--grad);color:#fff;box-shadow:0 4px 12px rgb(255 95 80/.35)}
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.seg{display:flex;gap:4px;background:var(--paper);border-radius:999px;padding:5px;margin:0 0 14px;box-shadow:0 6px 20px rgb(80 30 20/.10)}
+.seg button{flex:1;border:0;justify-content:center;background:none;color:var(--mute);font:inherit;font-weight:700;font-size:14px;padding:8px 6px;border-radius:999px;min-height:40px;cursor:pointer}
+.seg button[aria-selected=true]{background:var(--ink);color:var(--paper)}
+
+
 .card{background:var(--paper);border:1px solid light-dark(transparent,var(--line));border-radius:22px;padding:clamp(16px,2.6vw,28px);margin-bottom:18px;box-shadow:var(--shadow)}
 button,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 button.pri,.btn.pri{background:var(--grad);border-color:transparent;color:#fff;font-weight:700;box-shadow:0 6px 16px rgb(255 95 80/.3)}
@@ -137,7 +144,7 @@ pre.req{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);b
 #ov .card{width:min(520px,100%);box-shadow:0 20px 60px rgb(0 0 0/.3)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:30;font-size:15px;max-width:92vw}
 #toast.on{display:flex}#toast button{min-height:34px;background:none;color:inherit;border-color:currentColor}
-@media(max-width:600px){nav.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}nav.tabs button{padding:6px 4px;font-size:13px;min-height:42px;white-space:nowrap}.hin{flex-direction:column;align-items:flex-start}.ring{align-self:flex-end;margin-top:-8px;width:110px}nav.tabs{width:100%}.hedit{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hrow{grid-template-columns:minmax(0,1fr) auto}.hrow span:last-child{grid-column:1/-1;text-align:left}.lifeitem{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lifeitem .del{grid-column:1/-1}ul.list li{grid-template-columns:5.6em minmax(0,1fr)}ul.list .t{font-size:20px}.blk{font-size:0;padding:0}}
+@media(max-width:600px){.hin{flex-direction:column;align-items:flex-start}.ring{align-self:flex-end;margin-top:-8px;width:110px}.hedit{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hrow{grid-template-columns:minmax(0,1fr) auto}.hrow span:last-child{grid-column:1/-1;text-align:left}.lifeitem{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lifeitem .del{grid-column:1/-1}ul.list li{grid-template-columns:5.6em minmax(0,1fr)}ul.list .t{font-size:20px}.blk{font-size:0;padding:0}}
 </style></head><body>
 <div class="hero"><div class="hin"><div><p class="brand">マイライフ</p><p class="greet" id="greet">マイライフ</p><h1 id="ttl">今日もいい日に</h1><p class="msg" id="msg"></p><p class="sub" id="st">読み込み中…</p></div>
 <div class="ring" id="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="tr"/><circle cx="60" cy="60" r="52" class="pr" id="rp" style="stroke-dashoffset:326.7"/></svg><div><b id="rn">0/0</b><small>今日の習慣</small></div></div></div></div>
@@ -222,7 +229,7 @@ async function refreshBk(){if(!conn)return;try{const j=await call('bookings'),n=
 function slotsFor(av,d){const out=[];if(!av||!av.days.includes(d.getDay()))return out;const ds=d.getTime(),min=Date.now()+av.notice*36e5;
  for(let m=tm(av.from);m+av.len<=tm(av.to);m+=av.len){const s=ds+m*MIN,e=s+av.len*MIN;if(s<min||av.busy.some(b=>b[0]<e&&b[1]>s))continue;out.push(s)}return out}
 /* ---------- 画面 ---------- */
-function head(){const g=mode==='guest',now=new Date(),h=now.getHours(),T=[['day','今日'],['ai','AIコーチ'],['week','週'],['habit','習慣・健康'],['life','生活リズム'],['note','日記・メモ'],['book','予約・設定']];
+function head(){const g=mode==='guest',now=new Date(),h=now.getHours(),T=TG;
  $('#ring').style.display=g?'none':'';$('#tabs').style.display=g?'none':'';
  if(g){$('#greet').textContent='ご予約ページ';$('#ttl').textContent=(avail&&avail.name?avail.name+'さんの':'')+'予約ページ';$('#msg').textContent='空いている時間を選んで、予約リクエストを送ってください';$('#st').textContent='';return}
  const dk=ymd(today()),tot=plan.habits.length,dn=plan.habits.filter(x=>done(dk,x.id)).length,left=tot-dn,pct=tot?dn/tot:0;
@@ -232,8 +239,11 @@ function head(){const g=mode==='guest',now=new Date(),h=now.getHours(),T=[['day'
  const nx=[...lifeOn(today()),...evOn(today())].filter(x=>x.rs>Date.now()).sort((a,b)=>a.rs-b.rs)[0];
  $('#st').textContent=(nx?`次は ${hm(nx.rs)} ${nx.t}　・　`:'')+syncNote;
  $('#rn').textContent=`${dn}/${tot}`;$('#rp').style.strokeDashoffset=326.7*(1-pct);
- $('#tabs').innerHTML=T.map(([k,n])=>`<button data-tab="${k}" aria-selected="${tab===k}">${n}</button>`).join('')}
-function render(){head();const m=$('#main');m.innerHTML=({day,ai,week,habit,life,note,book}[tab]||day)();if(tab==='ai'){const l=$('#chat');if(l)l.scrollTop=l.scrollHeight}if(tab==='week'){const w=$('.wscroll');if(w&&!w.dataset.s){w.scrollTop=7*H;w.dataset.s=1}}}
+ const gi=grpOf(tab);$('#tabs').innerHTML=T.map(([k,n,ic],i)=>`<button data-grp="${i}" aria-selected="${gi===i}"><i>${ic}</i>${n}</button>`).join('')}
+const TG=[['day','今日','☀️',['day']],['week','週','🗓️',['week']],['rec','記録','📝',['habit','note']],['ai','AI','💬',['ai']],['set','設定','⚙️',['life','book']]],SUBN={habit:'習慣・健康',note:'日記・メモ・録音',life:'生活リズム・シフト',book:'予約・つなぐ'},lastSub={};
+function grpOf(t){const i=TG.findIndex(g=>g[3].includes(t));return i<0?0:i}
+function subNav(){const g=TG[grpOf(tab)][3];return g.length<2?'':`<div class="seg">${g.map(k=>`<button data-tab="${k}" aria-selected="${tab===k}">${SUBN[k]}</button>`).join('')}</div>`}
+function render(){head();const m=$('#main');lastSub[grpOf(tab)]=tab;m.innerHTML=subNav()+({day,ai,week,habit,life,note,book}[tab]||day)();if(tab==='ai'){const l=$('#chat');if(l)l.scrollTop=l.scrollHeight}if(tab==='week'){const w=$('.wscroll');if(w&&!w.dataset.s){w.scrollTop=7*H;w.dataset.s=1}}}
 function day(){const d=cur,st=stats(d),items=[...lifeOn(d),...evOn(d)].sort((a,b)=>a.s-b.s||(a.life?1:-1)),ds=d.getTime(),isT=ymd(d)===ymd(today());
  const bar=items.map(x=>`<span style="left:${(x.s-ds)/MIN/DAY*100}%;width:${(x.e-x.s)/MIN/DAY*100}%;background:${color(x)};${x.life?'opacity:.45;':''}${x.life?'':'top:22%;bottom:22%;border-radius:4px;'}" title="${esc(x.t)}"></span>`).join('')+(isT?`<span class="now" style="left:${(Date.now()-ds)/MIN/DAY*100}%"></span>`:'');
  const S=(c,n,v)=>`<div><span class="dot" style="background:${c}"></span>${n}<b>${h1(v)}</b></div>`;
@@ -408,14 +418,14 @@ function habit(){const t=today(),dk=ymd(t),m=mon(t),days=[...Array(7)].map((_,i)
  ${bd.length?`<div class="row" style="margin:14px 0 6px;gap:20px"><div><span class="note">最新</span><br><span class="big" style="font-size:30px">${esc(last[1])}kg</span></div>${diff!==null?`<div><span class="note">1週間前から</span><br><b style="font-size:22px">${diff>0?'+':''}${diff}kg</b></div>`:''}<div><span class="note">記録 ${bd.length}回</span><br><span class="note">${esc(lo)}〜${esc(hi)}kg</span></div></div>
  ${bd.length>1?`<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline fill="none" stroke="var(--shu)" stroke-width="2" vector-effect="non-scaling-stroke" points="${bv.map((v,i)=>`${i/(bv.length-1)*100},${27-(v-lo)/rg*24}`).join(' ')}"/></svg>`:''}`:'<p class="empty">毎朝同じタイミングで測ると変化がわかりやすいです。</p>'}</div>
  <div class="card"><details><summary>習慣を追加・編集する</summary>${plan.habits.map(h=>`<div class="hedit" data-hi="${esc(h.id)}"><label>習慣<input data-h="name" value="${esc(h.name)}"></label><label>分類<select data-h="cat">${Object.entries(HCAT).map(([k,v])=>`<option value="${k}"${h.cat===k?' selected':''}>${v[0]}</option>`).join('')}</select></label><label>週の目標回数<input type="number" min="1" max="7" data-h="goal" value="${esc(h.goal)}"></label><button data-hdel="${esc(h.id)}">削除</button></div>`).join('')}
- <div class="row" style="margin-top:10px"><button data-addh>＋ 習慣を追加</button><span class="note">時間を確保したいときは「生活リズム」に運動・自分磨きのブロックを作ると、予約もその時間には入りません。</span></div></details></div>`}
+ <div class="row" style="margin-top:10px"><button data-addh>＋ 習慣を追加</button><span class="note">時間を確保したいときは「設定」→「生活リズム・シフト」に運動・自分磨きのブロックを作ると、予約もその時間には入りません。</span></div></details></div>`}
 
 /* ---------- AIコーチ ---------- */
 let aiBusy=false,aiCtl=null,aiDraft='',aiUndo=null,msgs=[];
 try{msgs=JSON.parse(localStorage.getItem('yotei-chat'))||[]}catch{}
 const saveChat=()=>{try{localStorage.setItem('yotei-chat',JSON.stringify(msgs.slice(-40)))}catch{}};
 const SUGG=['今日の予定と過ごし方をアドバイスして','睡眠7時間・仕事9時〜18時・自由時間2時間で1日の流れを作って','睡眠を7時間とれるように生活リズムを直して','初心者向けの筋トレメニューを考えて習慣に入れて','明日の15時から1時間、歯医者を入れて','今週の習慣の達成度をふり返って'];
-function ai(){if(!conn)return`<div class="card"><div class="coach"><i>AI</i><div><h2 style="margin:0">AIコーチ</h2><p class="note" style="margin:0">AIコーチを使うには、「予約・設定」タブでスプレッドシートとつないでください（AIはOpenAIを使います）。</p></div></div><button data-tab="book">つなぎに行く</button></div>`;
+function ai(){if(!conn)return`<div class="card"><div class="coach"><i>AI</i><div><h2 style="margin:0">AIコーチ</h2><p class="note" style="margin:0">AIコーチを使うには、「設定」→「予約・つなぐ」でスプレッドシートとつないでください（AIはOpenAIを使います）。</p></div></div><button data-tab="book">つなぎに行く</button></div>`;
  return`<div class="card"><div class="coach"><i>AI</i><div><h2 style="margin:0">AIコーチ</h2><p class="note" style="margin:0">予定・生活リズム・習慣・筋トレのことを何でも相談できます。「〜を入れて」「〜を直して」と頼むと、AIがアプリの中身を直接変更します。</p></div></div>
  <div class="chat" id="chat">${msgs.length?msgs.map((m,i)=>`<div class="bub ${m.r==='u'?'u':'a'}${m.wait?' wait':''}" ${i===msgs.length-1?'id="last"':''}>${esc(m.t)}</div>${m.acts&&m.acts.length?`<div class="acts">${m.acts.map(a=>`<span>${esc(a)}</span>`).join('')}</div>`:''}`).join(''):`<div class="bub a">こんにちは！今日はどんなことを整えましょうか。下のボタンから選んでも、自由に話しかけてもOKです。</div>`}</div>
  <div class="sugg">${SUGG.map(t=>`<button data-sugg="${esc(t)}"${aiBusy?' disabled':''}>${esc(t)}</button>`).join('')}</div>
@@ -523,10 +533,10 @@ function importReq(){const t=$('#imp').value,chunks=t.split(/(?=【予約)/).fil
  $('#imp').value='';changed();toast(add?`${add}件の予約を予定に入れました${skip?`（${skip}件は取り込み済み）`:''}`:'すべて取り込み済みでした',add?u:null)}
 
 /* ---------- 操作 ---------- */
-document.addEventListener('click',ev=>{const t=ev.target.closest('button,[data-ev],[data-tab],[data-go],[data-jgo],.col,a');if(!t)return;const D=t.dataset;
+document.addEventListener('click',ev=>{const t=ev.target.closest('button,[data-ev],[data-tab],[data-grp],[data-go],[data-jgo],.col,a');if(!t)return;const D=t.dataset;
  if(D.sync!=null){plan.site.synced=Date.now();changed(false);setTimeout(render,300);return}
  if(t.id==='tundo'){if(undoPlan){plan=fix(JSON.parse(undoPlan));undoPlan=null;changed()}$('#toast').classList.remove('on');return}
- if(D.tab){tab=D.tab;try{localStorage.setItem('yotei-tab',tab)}catch{}return render()}
+ if(D.grp!=null){const g=TG[+D.grp];D.tab=lastSub[+D.grp]||g[3][0];scrollTo(0,0)}if(D.tab){tab=D.tab;try{localStorage.setItem('yotei-tab',tab)}catch{}return render()}
  if(D.nav!=null){cur=D.nav==='0'?today():addD(cur,+D.nav);return render()}
  if(D.wk){wk=addD(wk,+D.wk);return render()}
  if(D.go){cur=pY(D.go);tab='day';return render()}
