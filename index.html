@@ -126,7 +126,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .sugg{display:flex;gap:6px;overflow-x:auto;padding:4px 0 2px;scrollbar-width:none}.sugg button{flex:none;min-height:38px;font-size:14px}
 .coach{display:flex;gap:14px;align-items:center;margin-bottom:12px}.coach i{flex:none;width:48px;height:48px;border-radius:50%;background:var(--grad);box-shadow:0 6px 16px rgb(255 95 80/.3);display:grid;place-items:center;color:#fff;font:800 18px Outfit,sans-serif;font-style:normal}
 .shl{display:grid;gap:6px}.shr{display:grid;grid-template-columns:6.5em minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:4px 6px;border-radius:12px}.shr.td{background:color-mix(in srgb,var(--meal) 12%,transparent)}.shr select,.shr input{min-height:40px;padding:6px 8px}
-@media(max-width:600px){.shr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.shr b{grid-column:1/-1}}
+@media(max-width:600px){.shr{grid-template-columns:5.4em minmax(0,1fr) minmax(0,1fr)}.shr select{grid-column:span 2}.shr input[data-shs]{grid-column:2}.shr span.note{grid-column:2/4!important}}
 .err{color:#d9432a;font-size:14px;margin:8px 0 0}
 pre.req{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;font-size:15px;margin:10px 0}
 .banner{background:var(--ink);border-radius:16px;color:var(--paper);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -174,10 +174,10 @@ const Hb=(name,cat,goal)=>({id:uid(),name,cat,goal});
 const DEFH=()=>[Hb('筋トレ（腕立て・スクワット）','gym',3),Hb('30分歩く','move',5),Hb('ストレッチ10分','health',7),Hb('水を1.5L飲む','health',7),Hb('読書15分','self',5),Hb('日記・1日の振り返り','self',4)];
 const EXS=['腕立て伏せ','スクワット','腹筋','プランク','懸垂','ランジ','ベンチプレス','デッドリフト','ダンベルカール','ランニング'];
 const WHEN={wake:['起きてすぐ',-1],morning:['朝',540],noon:['お昼',750],afternoon:['午後',900],evening:['夕方〜夜',1170],night:['夜',1290]};
-const SHPDEF=()=>[['早番','06:00','15:00'],['日勤','09:00','18:00'],['遅番','13:00','22:00'],['夜勤','22:00','07:00']];
+const SHPDEF=()=>[['1','09:00','18:00'],['2','13:00','22:00'],['3','22:00','07:00']];
 const ADEF=()=>({on:false,sleep:6,bed:'00:00',items:[{id:uid(),label:'朝ごはん・準備',kind:'meal',h:0.5,when:'wake'},{id:uid(),label:'昼ごはん',kind:'meal',h:1,when:'noon'},{id:uid(),label:'夜ごはん',kind:'meal',h:1,when:'evening'},{id:uid(),label:'運動・筋トレ',kind:'move',h:0.5,when:'evening'},{id:uid(),label:'自由時間',kind:'free',h:2,when:'night'},{id:uid(),label:'開発時間',kind:'dev',h:2,when:'afternoon'}]});
 const SHXDEF=()=>({prep:30,commute:30,brk:60});
-function fix(p){p.auto||=ADEF();p.shp||=SHPDEF();p.shx||=SHXDEF();p.diary||={};p.notes||=[];p.gen||=GDEF();p.site||={url:'',api:'',key:'',synced:0};p.requests||=[];p.habits||=DEFH();p.log||={};p.workouts||=[];p.body||={};return p}
+function fix(p){p.auto||=ADEF();if(!p.shp||p.shp[0][0]==='早番')p.shp=SHPDEF();p.shx||=SHXDEF();p.diary||={};p.notes||=[];p.gen||=GDEF();p.site||={url:'',api:'',key:'',synced:0};p.requests||=[];p.habits||=DEFH();p.log||={};p.workouts||=[];p.body||={};return p}
 const GDEF=()=>({wake:'07:00',wake2:'08:00',sleep:7.5,ws:'09:00',we:'18:00',wdays:[1,2,3,4,5],commute:30,free:2,ex:30,xdays:[1,3,5],self:30});
 const DEF=()=>({v:1,events:[],life:PRESET.標準(),book:{name:'佐藤浩哉',title:'打ち合わせ・ご相談',len:30,days:[1,2,3,4,5],from:'10:00',to:'18:00',notice:12,horizon:14,contact:''}});
 let plan=DEF();try{const s=JSON.parse(localStorage.getItem('yotei-plan'));if(s&&s.life)plan=s}catch{}fix(plan);
@@ -368,13 +368,15 @@ function lifeOn(d){const ds0=d.getTime(),de0=addD(d,1).getTime(),sx=shiftX(ds0-D
  for(const o of[-1,0]){const n=sleepNight(addD(d,o));add(n.s,n.e,'睡眠','sleep');for(const x of autoDay(addD(d,o)).items)add(x.s,x.e,x.t,x.k)}return out}
 const autoWarn=d=>plan.auto.on?autoDay(d).warn:[];
 function shiftOf(k){return plan.events.find(e=>e.cat==='shift'&&e.sd===k)}
-function setShift(k,st,en){plan.events=plan.events.filter(e=>!(e.cat==='shift'&&e.sd===k));if(st&&en){const d=pY(k),s=d.getTime()+tm(st)*MIN;let e=d.getTime()+tm(en)*MIN;if(e<=s)e+=DAY*MIN;plan.events.push({id:uid(),sd:k,title:'シフト',start:s,end:e,cat:'shift',memo:''})}}
+function setShift(k,st,en,sp){plan.events=plan.events.filter(e=>!(e.cat==='shift'&&e.sd===k));if(st&&en){const d=pY(k),s=d.getTime()+tm(st)*MIN;let e=d.getTime()+tm(en)*MIN;if(e<=s)e+=DAY*MIN;plan.events.push({id:uid(),sd:k,sp:sp??null,title:sp!=null?'シフト'+plan.shp[sp][0]:'シフト（自由入力）',start:s,end:e,cat:'shift',memo:''})}}
+function applyPattern(i){const [,a,b]=plan.shp[i],t0=ymd(today());for(const e of plan.events.filter(x=>x.cat==='shift'&&x.sp===i&&x.sd>=t0))setShift(e.sd,a,b,i)}
 let shW=0;
 function shiftCard(){const t0=addD(mon(today()),shW*7),rows=[...Array(14)].map((_,i)=>addD(t0,i));
  return`<div class="card"><div class="daynav"><h2 style="margin:0">シフト</h2><span class="sp"></span><button data-shw="-1" aria-label="前の2週間">‹</button><b>${fmtD(rows[0])} – ${fmtD(rows[13])}</b><button data-shw="1" aria-label="次の2週間">›</button></div>
- <p class="note" style="margin-top:-4px">日ごとに仕事の時間を入れてください。パターンを選ぶか、時間を直接入れられます。夜勤のように日付をまたいでもOKです。</p>
- <div class="grid" style="margin-bottom:12px"><label>出勤の準備（分）<input type="number" min="0" max="180" step="5" data-shx="prep" value="${esc(plan.shx.prep)}"></label><label>通勤 片道（分）<input type="number" min="0" max="240" step="5" data-shx="commute" value="${esc(plan.shx.commute)}"></label><label>休憩（分・6時間以上のシフト）<input type="number" min="0" max="180" step="5" data-shx="brk" value="${esc(plan.shx.brk)}"></label></div><div class="shl">${rows.map(d=>{const k=ymd(d),e=shiftOf(k),st=e?hm(e.start):'',en=e?hm(e.end):'',pi=plan.shp.findIndex(p=>p[1]===st&&p[2]===en);
-  return`<div class="shr${ymd(d)===ymd(today())?' td':''}"><b>${fmtD(d)}</b><select data-shp="${k}" aria-label="${fmtD(d)}のシフト"><option value="-1"${!e?' selected':''}>休み</option>${plan.shp.map((p,i)=>`<option value="${i}"${pi===i?' selected':''}>${esc(p[0])} ${p[1]}–${p[2]}</option>`).join('')}${e&&pi<0?'<option selected>カスタム</option>':''}</select><input type="time" data-shs="${k}" value="${st}" aria-label="開始"><input type="time" data-she="${k}" value="${en}" aria-label="終了"></div>`}).join('')}</div></div>`}
+ <p class="note" style="margin-top:-4px">日ごとに「1・2・3」か「自由入力」を選んでください。1〜3の時間はここで決められます（変えると、今日以降のそのシフトもまとめて変わります）。日付をまたぐシフトもOKです。</p>
+ <div class="grid" style="margin-bottom:12px">${plan.shp.map((p,i)=>`<div><span class="note">シフト${esc(p[0])}</span><div class="row" style="gap:6px;flex-wrap:nowrap"><input type="time" data-pat="${i}" data-pf="1" value="${esc(p[1])}" aria-label="シフト${esc(p[0])}の開始"><span>–</span><input type="time" data-pat="${i}" data-pf="2" value="${esc(p[2])}" aria-label="シフト${esc(p[0])}の終了"></div></div>`).join('')}</div>
+ <div class="grid" style="margin-bottom:12px"><label>出勤の準備（分）<input type="number" min="0" max="180" step="5" data-shx="prep" value="${esc(plan.shx.prep)}"></label><label>通勤 片道（分）<input type="number" min="0" max="240" step="5" data-shx="commute" value="${esc(plan.shx.commute)}"></label><label>休憩（分・6時間以上のシフト）<input type="number" min="0" max="180" step="5" data-shx="brk" value="${esc(plan.shx.brk)}"></label></div><div class="shl">${rows.map(d=>{const k=ymd(d),e=shiftOf(k),st=e?hm(e.start):'',en=e?hm(e.end):'',pi=e?(e.sp!=null&&plan.shp[e.sp]?e.sp:-2):-1,free=pi===-2;
+  return`<div class="shr${ymd(d)===ymd(today())?' td':''}"><b>${fmtD(d)}</b><select data-shp="${k}" aria-label="${fmtD(d)}のシフト"><option value="-1"${!e?' selected':''}>休み</option>${plan.shp.map((p,i)=>`<option value="${i}"${pi===i?' selected':''}>${esc(p[0])}（${p[1]}–${p[2]}）</option>`).join('')}<option value="-2"${free?' selected':''}>自由入力</option></select>${free?`<input type="time" data-shs="${k}" value="${st}" aria-label="開始"><input type="time" data-she="${k}" value="${en}" aria-label="終了">`:(e?`<span class="note" style="grid-column:span 2">${st} – ${en}</span>`:'')}</div>`}).join('')}</div></div>`}
 function autoCard(){const A=plan.auto;
  return`<div class="card"><div class="row"><h2 style="margin:0;flex:1">シフトに合わせて自動調整</h2><button class="${A.on?'pri':''}" data-auto aria-pressed="${A.on}">${A.on?'オン':'オフ'}</button></div>
  <p class="note">オンにすると、シフトや予定の入り方に合わせて、睡眠と下の時間を毎日自動で確保します。入りきらない日は「今日」タブに注意が出ます。オンの間は、下の「毎日の生活ブロック」の代わりにこの設定が使われます。食事・運動・自由時間・開発時間など、毎日確保したいものを並べてください（上から順に入れます）。</p>
@@ -434,7 +436,7 @@ ${plan.habits.map(h=>`${h.name} cat=${h.cat} 今日${done(dk,h.id)?'済':'未'} 
 ${[...plan.workouts].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10).map(w=>`${w.date} ${w.ex} ${w.kg}kg×${w.reps}回×${w.sets}セット`).join('\n')||'なし'}
 【体重】${bd.map(x=>x[0]+':'+x[1]+'kg').join(', ')||'なし'}
 【予約受付設定】${JSON.stringify(plan.book)}
-【自動調整】${plan.auto.on?'オン':'オフ'} 睡眠${plan.auto.sleep}時間 なるべく${plan.auto.bed}に就寝 / ${plan.auto.items.map(x=>x.label+x.h+'時間').join('、')} / 準備${plan.shx.prep}分 通勤片道${plan.shx.commute}分 休憩${plan.shx.brk}分（シフトは予定一覧の[shift]）
+【自動調整】${plan.auto.on?'オン':'オフ'} 睡眠${plan.auto.sleep}時間 なるべく${plan.auto.bed}に就寝 / ${plan.auto.items.map(x=>x.label+x.h+'時間').join('、')} / シフト1〜3=${plan.shp.map(p=>p[0]+':'+p[1]+'-'+p[2]).join(' ')} / 準備${plan.shx.prep}分 通勤片道${plan.shx.commute}分 休憩${plan.shx.brk}分（シフトは予定一覧の[shift]）
 【最近の日記】${Object.entries(plan.diary).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,3).map(([k,v])=>`${k} 気分${v.mood||'-'}/5 ${String(v.text||'').slice(0,120)}`).join(' / ')||'なし'}
 【メモ】${plan.notes.slice(-10).map(n=>n.title).join('、')||'なし'}`}
 const RULES=()=>`あなたは「マイライフ」アプリに住んでいるAIコーチです。持ち主は${plan.book.name||'ユーザー'}さんで、日程管理が苦手で、生活習慣を整えて健康になりたい・筋トレや自分磨きもしたいと思っています。
@@ -474,8 +476,8 @@ function TOOLS(acts){const did=(a,r)=>{acts.push(a);changed();return r||'OK: '+a
   execute:i=>{const k=+i.kg;if(!(k>20&&k<300))throw new Error('体重の値が不正です');plan.body[vd(i.date)]=k;return did(`体重を記録：${k}kg`)}},
  {name:'update_booking_settings',description:'予約受付の設定を変える。指定した項目だけ変わる。',inputSchema:{type:'object',properties:{days:{type:'array',items:{type:'integer'}},from:{type:'string'},to:{type:'string'},len:{type:'integer'},notice:{type:'integer'},horizon:{type:'integer'},title:{type:'string'}}},
   execute:i=>{const b=plan.book;if(Array.isArray(i.days))b.days=days7(i.days);if(i.from)b.from=vt(i.from);if(i.to)b.to=vt(i.to);if(i.len)b.len=Math.max(10,+i.len);if(i.notice!=null)b.notice=Math.max(0,+i.notice);if(i.horizon)b.horizon=Math.min(60,Math.max(1,+i.horizon));if(ok(i.title))b.title=i.title;return did('予約受付の設定を変更')}},
- {name:'set_shift',description:'ある日のシフト（仕事の時間）を登録・変更する。start/endを空にすると休みになる。夜勤で日付をまたぐ場合もその日付で登録。',inputSchema:{type:'object',properties:{date:{type:'string'},start:{type:'string'},end:{type:'string'}},required:['date']},
-  execute:i=>{const k=vd(i.date);if(i.start&&i.end){setShift(k,vt(i.start),vt(i.end));return did(`シフト：${fmtD(pY(k))} ${i.start}–${i.end}`)}setShift(k,'','');return did(`シフト：${fmtD(pY(k))} 休み`)}},
+ {name:'set_shift',description:'ある日のシフトを登録・変更する。pattern に 1/2/3 を指定するとそのシフト、start/end を指定すると自由入力、どちらも無しで休み。日付をまたぐ場合も開始日で登録。',inputSchema:{type:'object',properties:{date:{type:'string'},pattern:{type:'string',enum:['1','2','3']},start:{type:'string'},end:{type:'string'}},required:['date']},
+  execute:i=>{const k=vd(i.date),pi=plan.shp.findIndex(p=>p[0]===String(i.pattern));if(pi>=0){setShift(k,plan.shp[pi][1],plan.shp[pi][2],pi);return did(`シフト${plan.shp[pi][0]}：${fmtD(pY(k))}`)}if(i.start&&i.end){setShift(k,vt(i.start),vt(i.end));return did(`シフト：${fmtD(pY(k))} ${i.start}–${i.end}`)}setShift(k,'','');return did(`シフト：${fmtD(pY(k))} 休み`)}},
  {name:'add_note',description:'メモを1件追加する。',inputSchema:{type:'object',properties:{title:{type:'string'},body:{type:'string'}},required:['body']},
   execute:i=>{plan.notes.push({id:uid(),t:Date.now(),title:String(i.title||''),body:String(i.body||'')});return did(`メモを追加：${i.title||String(i.body).slice(0,15)}`)}},
  {name:'write_diary',description:'日記を書く。textは既存の内容の後ろに追記される。moodは1(つらい)〜5(とても良い)。',inputSchema:{type:'object',properties:{date:{type:'string'},text:{type:'string'},mood:{type:'integer'}},required:['date']},
@@ -579,7 +581,8 @@ document.addEventListener('input',ev=>{const t=ev.target,li=t.closest('[data-li]
  else if(t.dataset.shx){plan.shx[t.dataset.shx]=Math.max(0,+t.value||0);changed(false)}
  else if(t.dataset.au){plan.auto[t.dataset.au]=t.dataset.au==='sleep'?+t.value:t.value;changed(t.tagName==='SELECT')}
  else if(t.dataset.ait){const it=plan.auto.items.find(x=>x.id===t.closest('[data-ai]').dataset.ai);if(it){it[t.dataset.ait]=t.dataset.ait==='h'?+t.value:t.value;changed(t.tagName==='SELECT')}}
- else if(t.dataset.shp){const i=+t.value,pt=plan.shp[i];setShift(t.dataset.shp,pt?pt[1]:'',pt?pt[2]:'');changed()}
+ else if(t.dataset.shp){const i=+t.value,k=t.dataset.shp;if(i===-2){const e=shiftOf(k);setShift(k,e?hm(e.start):'09:00',e?hm(e.end):'18:00')}else{const pt=plan.shp[i];setShift(k,pt?pt[1]:'',pt?pt[2]:'',pt?i:null)}changed()}
+ else if(t.dataset.pat){/* applied on change */}
  else if(t.dataset.g){const k=t.dataset.g;plan.gen[k]=['sleep','free','commute','ex','self'].includes(k)?Math.max(0,+t.value||0):t.value;changed(false);const r=$('#genprev');if(r)r.innerHTML=genPrev()}
  else if(t.dataset.s){plan.site[t.dataset.s]=t.value.trim();changed(false);const r=$('#siterow');if(r)r.innerHTML=siteRow()}
  else if(t.dataset.b){plan.book[t.dataset.b]=['len','notice','horizon'].includes(t.dataset.b)?Math.max(t.dataset.b==='notice'?0:1,+t.value||0):t.value;changed(t.tagName==='SELECT')}
@@ -587,7 +590,7 @@ document.addEventListener('input',ev=>{const t=ev.target,li=t.closest('[data-li]
  else if(t.id==='ai-in')aiDraft=t.value;
  else if(t.dataset.diary){const d=plan.diary[t.dataset.diary]||={};d.text=t.value;changed(false)}
  else if(t.id==='nq'){nq=t.value;const p=t.selectionStart;render();const n=$('#nq');if(n){n.focus();n.setSelectionRange(p,p)}}});
-document.addEventListener('change',ev=>{const T=ev.target;if(T.dataset.shs||T.dataset.she){const k=T.dataset.shs||T.dataset.she,r=T.closest('.shr'),a=r.querySelector('[data-shs]').value,b=r.querySelector('[data-she]').value;if(a&&b||!a&&!b){setShift(k,a,b);changed()}return}if(T.dataset.shx||T.dataset.au){render();return}if(ev.target.closest('[data-li],[data-b],[data-hi]')){const o=document.querySelector('details')?.open;render();if(o){const x=document.querySelector('details');if(x)x.open=true}}});
+document.addEventListener('change',ev=>{const T=ev.target;if(T.dataset.pat){if(T.value){plan.shp[+T.dataset.pat][+T.dataset.pf]=T.value;applyPattern(+T.dataset.pat);changed()}return}if(T.dataset.shs||T.dataset.she){const k=T.dataset.shs||T.dataset.she,r=T.closest('.shr'),a=r.querySelector('[data-shs]').value,b=r.querySelector('[data-she]').value;if(a&&b||!a&&!b){setShift(k,a,b);changed()}return}if(T.dataset.shx||T.dataset.au){render();return}if(ev.target.closest('[data-li],[data-b],[data-hi]')){const o=document.querySelector('details')?.open;render();if(o){const x=document.querySelector('details');if(x)x.open=true}}});
 document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target;
  if(f.id==='ef'){const{start,end}=formEv(),id=f.dataset.id,o={title:$('#ft').value.trim()||'予定',start,end,cat:$('#fc').value,memo:$('#fm').value.trim()};
   if(id)Object.assign(plan.events.find(e=>e.id===id),o);else plan.events.push({id:uid(),...o});close();changed();toast(id?'予定を更新しました':'予定を追加しました')}
