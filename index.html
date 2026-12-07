@@ -287,7 +287,7 @@ function book(){const b=plan.book,av=buildAvail(),t0=today();let n=0;for(let i=0
  <p class="note">このリンクを相手に送ってください。相手は登録なしで空いている時間を選び、その場で予約が確定します。予約が入るとメールが届き、予定にも自動で表示されます。${conn?'':'<b>スプレッドシートとつなぐと使えるようになります。</b>'}</p></div>
  <div class="card"><h2>これからの予約</h2>${up.length?`<ul class="list">${up.map(e=>`<li data-ev="bk${e.start}"><div class="t">${hm(e.start)}<small>${fmtD(new Date(e.start))}</small></div><div class="n" style="border-color:var(--book)">${esc(e.name)}さん<small>${esc([e.memo,e.contact].filter(Boolean).join(' ・ '))}</small></div></li>`).join('')}</ul>`:'<p class="empty">まだ予約はありません。</p>'}</div>
  <div class="card"><h2>受付の設定</h2><div class="grid"><label>表示名<input data-b="name" value="${esc(b.name)}"></label><label>予約の内容<input data-b="title" value="${esc(b.title)}"></label>
- <label>1枠の長さ<select data-b="len">${[15,30,45,60,90,120].map(v=>`<option value="${v}"${+b.len===v?' selected':''}>${v}分</option>`).join('')}</select></label>
+ <label>最短の予約時間（相手はこれ以上の長さを選べます）<select data-b="len">${[15,30,45,60,90,120].map(v=>`<option value="${v}"${+b.len===v?' selected':''}>${v}分</option>`).join('')}</select></label>
  <label>受付開始<input type="time" data-b="from" value="${esc(b.from)}"></label><label>受付終了<input type="time" data-b="to" value="${esc(b.to)}"></label>
  <label>何時間前まで受付<input type="number" min="0" data-b="notice" value="${esc(b.notice)}"></label><label>何日先まで<input type="number" min="1" max="60" data-b="horizon" value="${esc(b.horizon)}"></label></div>
  <p class="note" style="margin:12px 0 6px">受付する曜日</p><div class="chips">${ALL.map(i=>`<button data-bday="${i}" aria-pressed="${b.days.includes(i)}">${WD[i]}</button>`).join('')}</div></div>`}

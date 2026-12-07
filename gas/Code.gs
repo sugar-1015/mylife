@@ -52,14 +52,16 @@ function requestText_(c, b) {
 const hm_ = s => { const p = String(s).split(':'); return Number(p[0]) * 60 + Number(p[1]); };
 
 /** 日本時間で、その枠が受付ルールに合っているか */
-function slotOk_(c, start) {
+function slotOk_(c, start, dur) {
+  dur = dur || c.len;
+  const step = Math.min(c.len, 30);
   const now = Date.now();
   if (start < now + c.notice * 3600000) return false;
   if (start > Math.min(now + (c.horizon + 1) * 86400000, c.until || Infinity)) return false;
   const day = new Date(Number(fmt_(start, 'yyyy')), Number(fmt_(start, 'M')) - 1, Number(fmt_(start, 'd'))).getDay();
   if (c.days.indexOf(day) < 0) return false;
   const m = hm_(fmt_(start, 'HH:mm')), from = hm_(c.from), to = hm_(c.to);
-  return m >= from && m + c.len <= to && (m - from) % c.len === 0;
+  return m >= from && m + dur <= to && (m - from) % step === 0;
 }
 
 function doGet(e) {
@@ -98,12 +100,14 @@ function book_(p) {
   try {
     const c = conf_();
     if (!c) return { ok: false, error: 'not_configured' };
-    const start = Number(p.start), end = start + c.len * MIN;
+    const dur = Math.round(Number(p.dur) || c.len);
+    if (dur < Math.min(c.len, 30) || dur > 24 * 60) return { ok: false, error: 'invalid' };
+    const start = Number(p.start), end = start + dur * MIN;
     const name = String(p.name || '').trim().slice(0, 50);
     const contact = String(p.contact || '').trim().slice(0, 100);
     const memo = String(p.memo || '').trim().slice(0, 300);
     if (!name) return { ok: false, error: 'name' };
-    if (!start || !slotOk_(c, start)) return { ok: false, error: 'invalid' };
+    if (!start || !slotOk_(c, start, dur)) return { ok: false, error: 'invalid' };
     const busy = c.busy.concat(bookings_().map(b => [b.start, b.end]));
     if (busy.some(b => b[0] < end && b[1] > start)) return { ok: false, error: 'taken' };
     bookSheet_().appendRow([new Date(), start, end, label_(start) + '〜' + fmt_(end, 'HH:mm'), name, contact, memo, '確定']);
@@ -112,7 +116,7 @@ function book_(p) {
       MailApp.sendEmail(Session.getEffectiveUser().getEmail(), '【予約が入りました】' + label_(start) + ' ' + name + 'さん',
         requestText_(c, b) + '\n\nこの文章をマイライフの「届いたリクエストを取り込む」に貼り付けると予定に入ります。');
     } catch (err) {}
-    return { ok: true, code: code_(start, c.len), when: label_(start) + '〜' + fmt_(end, 'HH:mm') };
+    return { ok: true, code: code_(start, dur), when: label_(start) + '〜' + fmt_(end, 'HH:mm') };
   } finally {
     lock.releaseLock();
   }

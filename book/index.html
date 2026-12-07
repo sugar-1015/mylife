@@ -33,6 +33,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .cal button.has::after{content:"";width:6px;height:6px;border-radius:50%;background:#ff7a45}
 .cal button[aria-pressed=true]{background:var(--grad);color:#fff;border-color:transparent}.cal button[aria-pressed=true]::after{background:#fff}
 .cal button.today{text-decoration:underline;text-underline-offset:4px}
+.durs{display:flex;flex-wrap:wrap;gap:8px}.durs button{border-radius:999px;font-weight:700;padding:0 16px}.durs button[aria-pressed=true]{background:var(--grad);color:#fff;border-color:transparent}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .slots button{border-radius:14px;font:600 18px Outfit,sans-serif}
 .slots button[aria-pressed=true]{background:var(--grad);color:#fff;border-color:transparent}
@@ -61,18 +62,20 @@ const hm=ms=>{const p=P(ms);return pad(p.h)+':'+pad(p.i)};
 const lab=ms=>{const p=P(ms);return`${p.m+1}/${p.d}(${WD[p.w]})`};
 const tm=s=>{const[h,m]=String(s).split(':').map(Number);return h*60+m};
 const API=(window.YOYAKU_API||'').trim();
-let A=null,byDay={},vm=null,sel=null,slot=null,busy=false,err='',res=null,form={n:'',c:'',m:''};
+let dur=0,A=null,byDay={},vm=null,sel=null,slot=null,busy=false,err='',res=null,form={n:'',c:'',m:''};
 
+function durOpts(){const mx=tm(A.to)-tm(A.from),o=[A.len,30,60,90,120,180,240,300,360,480,600,720].filter(v=>v>=A.len&&v<=mx&&(v===A.len||v%30===0));return[...new Set(o)].sort((a,b)=>a-b)}
+function durL(v){const h=Math.floor(v/60),m=v%60;return(h?h+'時間':'')+(m?m+'分':'')}
 function compute(){byDay={};const now=Date.now(),t=P(now),lim=Math.min(dayStart(t.y,t.m,t.d)+(A.horizon+1)*864e5,A.until||Infinity);
  for(let i=0;i<=A.horizon;i++){const ds=dayStart(t.y,t.m,t.d+i),p=P(ds);if(!A.days.includes(p.w))continue;const out=[];
-  for(let m=tm(A.from);m+A.len<=tm(A.to);m+=A.len){const s=ds+m*MIN,e=s+A.len*MIN;if(s<now+A.notice*36e5||s>lim)continue;if(A.busy.some(b=>b[0]<e&&b[1]>s))continue;out.push(s)}
+  const st=Math.min(A.len,30);for(let m=tm(A.from);m+dur<=tm(A.to);m+=st){const s=ds+m*MIN,e=s+dur*MIN;if(s<now+A.notice*36e5||s>lim)continue;if(A.busy.some(b=>b[0]<e&&b[1]>s))continue;out.push(s)}
   if(out.length)byDay[key(p.y,p.m,p.d)]=out}
  const first=Object.keys(byDay).sort()[0];if(!sel||!byDay[sel]){sel=first||null;slot=null}
  if(!vm){const p=first?first.split('-').map(Number):[t.y,t.m+1];vm={y:p[0],m:p[1]-1}}}
 async function load(){if(!API){$('#main').innerHTML='<div class="card"><p class="empty">予約ページは準備中です。</p></div>';return}
  try{const r=await fetch(API,{cache:'no-store'});const j=await r.json();if(!j.ok)throw new Error(j.error);
   A={name:String(j.name||''),title:String(j.title||'予約'),len:Math.max(10,+j.len||30),days:(j.days||[]).map(Number),from:j.from,to:j.to,notice:+j.notice||0,horizon:Math.min(60,+j.horizon||14),until:+j.until||0,busy:(j.busy||[]).map(b=>[+b[0],+b[1]])};
-  compute();render()}
+  if(!dur)dur=A.len;compute();render()}
  catch(e){$('#main').innerHTML=`<div class="card"><p class="empty">${String(e.message)==='not_configured'?'予約ページは準備中です。':'空き状況を読み込めませんでした。時間をおいて開き直してください。'}</p></div>`}}
 function cal(){const t=P(Date.now()),first=new Date(Date.UTC(vm.y,vm.m,1)).getUTCDay(),n=new Date(Date.UTC(vm.y,vm.m+1,0)).getUTCDate(),lead=(first+6)%7,ks=Object.keys(byDay).sort();
  const canPrev=ks.some(k=>k<key(vm.y,vm.m,1)),canNext=ks.some(k=>k>key(vm.y,vm.m,31));
@@ -80,24 +83,25 @@ function cal(){const t=P(Date.now()),first=new Date(Date.UTC(vm.y,vm.m,1)).getUT
  h+='<div></div>'.repeat(lead);for(let d=1;d<=n;d++){const k=key(vm.y,vm.m,d),has=!!byDay[k],td=t.y===vm.y&&t.m===vm.m&&t.d===d;
   h+=`<button data-day="${k}" class="${has?'has':''}${td?' today':''}" aria-pressed="${sel===k}"${has?'':' disabled'} aria-label="${vm.m+1}月${d}日${has?' 空きあり':''}">${d}</button>`}
  return h+'</div>'}
-function render(){$('#who').textContent=A.name?A.name+'さんの':'ご予約ページ';$('#ttl').textContent=A.title;$('#sub').textContent=`${A.len}分 ・ 空いている日と時間を選んで、そのまま予約できます（日本時間）`;document.title=(A.name?A.name+'さんの':'')+'予約ページ';
- if(res)return $('#main').innerHTML=`<div class="card done"><div class="mark"></div><h2>予約が確定しました</h2><p class="big">${esc(res.when)}</p><p>${esc(A.title)}（${A.len}分）<br>${esc(form.n)} さん</p><p class="note">予約コード ${esc(res.code)}<br>この画面をスクリーンショットで保存しておくと安心です。変更やキャンセルは${esc(A.name||'担当者')}さんに直接ご連絡ください。</p><button data-again>別の日時も予約する</button></div>`;
+function render(){$('#who').textContent=A.name?A.name+'さんの':'ご予約ページ';$('#ttl').textContent=A.title;$('#sub').textContent='必要な時間を選ぶと、入れられる日と時間が出てきます（日本時間）';document.title=(A.name?A.name+'さんの':'')+'予約ページ';
+ if(res)return $('#main').innerHTML=`<div class="card done"><div class="mark"></div><h2>予約が確定しました</h2><p class="big">${esc(res.when)}</p><p>${esc(A.title)}（${durL(dur)}）<br>${esc(form.n)} さん</p><p class="note">予約コード ${esc(res.code)}<br>この画面をスクリーンショットで保存しておくと安心です。変更やキャンセルは${esc(A.name||'担当者')}さんに直接ご連絡ください。</p><button data-again>別の日時も予約する</button></div>`;
  const ks=Object.keys(byDay);
- $('#main').innerHTML=`<div class="card"><h2>1. 日にちを選ぶ</h2>${ks.length?cal():'<p class="empty">いま予約できる日がありません。時間をおいてもう一度見てください。</p>'}</div>
- ${sel?`<div class="card"><h2>2. 時間を選ぶ <span class="note">${esc(lab(byDay[sel][0]))}</span></h2><div class="slots">${byDay[sel].map(s=>`<button data-slot="${s}" aria-pressed="${slot===s}">${hm(s)}</button>`).join('')}</div></div>`:''}
- ${slot?`<div class="card"><h2>3. お名前を入れて予約</h2><p style="margin:-4px 0 14px;font-weight:700">${esc(lab(slot))} ${hm(slot)}〜${hm(slot+A.len*MIN)}</p><form id="f">
+ $('#main').innerHTML=`<div class="card"><h2>1. 必要な時間</h2><div class="durs">${durOpts().map(v=>`<button data-dur="${v}" aria-pressed="${dur===v}">${durL(v)}</button>`).join('')}</div></div><div class="card"><h2>2. 日にちを選ぶ</h2>${ks.length?cal():`<p class="empty">${durL(dur)}とれる日がいまはありません。短い時間を選ぶか、時間をおいてもう一度見てください。</p>`}</div>
+ ${sel?`<div class="card"><h2>3. 開始時間を選ぶ <span class="note">${esc(lab(byDay[sel][0]))}</span></h2><div class="slots">${byDay[sel].map(s=>`<button data-slot="${s}" aria-pressed="${slot===s}">${hm(s)}</button>`).join('')}</div></div>`:''}
+ ${slot?`<div class="card"><h2>4. お名前を入れて予約</h2><p style="margin:-4px 0 14px;font-weight:700">${esc(lab(slot))} ${hm(slot)}〜${hm(slot+dur*MIN)}（${durL(dur)}）</p><form id="f">
  <label>お名前<input id="n" required maxlength="50" autocomplete="name" value="${esc(form.n)}"></label>
  <label>連絡先（メールアドレスやLINE IDなど）<input id="c" maxlength="100" value="${esc(form.c)}"></label>
  <label>用件・メモ（任意）<textarea id="m" maxlength="300">${esc(form.m)}</textarea></label>
  <button class="pri"${busy?' disabled':''}>${busy?'予約しています…':'この時間で予約する'}</button>${err?`<p class="err">${esc(err)}</p>`:''}</form></div>`:''}`}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
  if(D.mv){const d=new Date(Date.UTC(vm.y,vm.m+ +D.mv,1));vm={y:d.getUTCFullYear(),m:d.getUTCMonth()};return render()}
+ if(D.dur){dur=+D.dur;slot=null;err='';compute();return render()}
  if(D.day){sel=D.day;slot=null;err='';render();return $('.slots')?.scrollIntoView({behavior:'smooth',block:'nearest'})}
  if(D.slot){slot=+D.slot;err='';render();return $('#n')?.focus()}
  if(D.again!=null){res=null;slot=null;load()}});
 document.addEventListener('input',e=>{if(e.target.id in{n:1,c:1,m:1})form[e.target.id]=e.target.value});
 document.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;busy=true;err='';render();
- try{const q=new URLSearchParams({action:'book',start:String(slot),name:form.n.trim(),contact:form.c.trim(),memo:form.m.trim()});
+ try{const q=new URLSearchParams({action:'book',start:String(slot),dur:String(dur),name:form.n.trim(),contact:form.c.trim(),memo:form.m.trim()});
   const r=await fetch(API+(API.includes('?')?'&':'?')+q,{cache:'no-store'});const j=await r.json();busy=false;
   if(j.ok){res={code:String(j.code||''),when:String(j.when||'')};return render()}
   err=j.error==='taken'?'ごめんなさい、その時間はちょうど埋まってしまいました。別の時間を選んでください。':j.error==='name'?'お名前を入れてください。':'その時間は予約できませんでした。別の時間を選んでください。';
