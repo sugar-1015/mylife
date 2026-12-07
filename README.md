@@ -43,6 +43,14 @@ GitHub Pages で動く自分用アプリ「マイライフ」と、相手用の�
 1. マイライフを開き「予約・設定」タブで A-4 の合言葉を入れて「つなぐ」
 2. 予約サイトのリンクは同じタブの「リンクをコピー」から相手に送れます
 
+### D. AIコーチからの改善リクエストを GitHub に送る（任意）
+1. https://github.com/settings/personal-access-tokens/new で Fine-grained token を作る
+   - Repository access：Only select repositories → `mylife`
+   - Permissions：Issues を Read and write（ほかは不要）
+2. Apps Script のスクリプト プロパティに `GITHUB_TOKEN` を追加し、値にそのトークンを入れる
+3. 「デプロイを管理」→ 鉛筆 → バージョン「新バージョン」→「デプロイ」
+4. AIコーチに「〜な機能がほしい」と話すと、リポジトリの Issues に登録されます
+
 ## Apps Script を書き換えたとき
 「デプロイ」→「デプロイを管理」→ 鉛筆 →「バージョン：新しいバージョン」→「デプロイ」。URLは変わりません。
 

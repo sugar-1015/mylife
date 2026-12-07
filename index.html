@@ -421,8 +421,8 @@ function ai(){if(!conn)return`<div class="card"><div class="coach"><i>AI</i><div
  <div class="sugg">${SUGG.map(t=>`<button data-sugg="${esc(t)}"${aiBusy?' disabled':''}>${esc(t)}</button>`).join('')}</div>
  <form id="af" class="ask"><textarea id="ai-in" placeholder="例: 来週の月曜から朝6時に起きる生活にしたい" ${aiBusy?'disabled':''}>${esc(aiDraft)}</textarea>${aiBusy?'<button type="button" data-stop>停止</button>':'<button class="pri">送信</button>'}</form>
  <div class="row" style="margin-top:10px">${aiUndo&&!aiBusy?'<button data-aiundo>AIの変更を元に戻す</button>':''}${msgs.length&&!aiBusy?'<button data-aiclear>会話をリセット</button>':''}<span class="note">AIはOpenAIを使っています。</span></div></div>
- <div class="card"><h2>アプリへの改善リクエスト</h2><p class="note" style="margin-top:-4px">「こんな機能がほしい」「デザインをこう変えたい」とAIに話すと、ここに記録されます。アプリの作り自体はAIコーチでは変えられないので、「まとめてコピー」した内容を Claude のプロジェクトに貼って「改善リクエストを反映して」と頼むと反映します。</p>${plan.requests.length?'<div class="row" style="margin-bottom:8px"><button data-copyreq>まとめてコピー</button></div>':''}
- ${plan.requests.length?`<ul class="wl">${plan.requests.map(r=>`<li><span>${esc(r.text)}</span><small class="note">${fmtD(new Date(r.t))}</small><button data-rqdel="${esc(r.id)}">削除</button></li>`).join('')}</ul>`:'<p class="empty">まだリクエストはありません。</p>'}</div>`}
+ <div class="card"><h2>アプリへの改善リクエスト</h2><p class="note" style="margin-top:-4px">「こんな機能がほしい」「デザインをこう変えたい」とAIに話すと、開発者（Claude）宛てに GitHub へ送られ、確認後に反映されます。「送信済み」になっていないものは、「まとめてコピー」して Claude のプロジェクトに貼ると反映します。</p>${plan.requests.length?'<div class="row" style="margin-bottom:8px"><button data-copyreq>まとめてコピー</button></div>':''}
+ ${plan.requests.length?`<ul class="wl">${plan.requests.map(r=>`<li><span>${esc(r.text)}</span><small class="note">${fmtD(new Date(r.t))}${r.issue?` ・ <a href="${esc(r.url||'')}" target="_blank" rel="noopener">送信済み #${r.issue}</a>`:''}</small><button data-rqdel="${esc(r.id)}">削除</button></li>`).join('')}</ul>`:'<p class="empty">まだリクエストはありません。</p>'}</div>`}
 function ctx(){const t=today(),w=[];for(let i=-1;i<=21;i++){const d=addD(t,i);for(const e of evOn(d))if(e.rs>=d.getTime())w.push(`${ymd(d)} ${hm(e.rs)}-${hm(e.re)} ${e.t} [${e.k}] id=${e.id}${e.memo?' メモ:'+e.memo:''}`)}
  const dk=ymd(t),bd=Object.entries(plan.body).sort().slice(-5);
  return`現在: ${ymd(t)}(${WD[t.getDay()]}) ${hm(Date.now())}
@@ -442,7 +442,7 @@ ${[...plan.workouts].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10).map(w
 const RULES=()=>`あなたは「マイライフ」アプリに住んでいるAIコーチです。持ち主は${plan.book.name||'ユーザー'}さんで、日程管理が苦手で、生活習慣を整えて健康になりたい・筋トレや自分磨きもしたいと思っています。
 ・日本語で、明るく前向きに、短めに（長くても8行程度）話してください。Markdownの記号（#や**）は使わず、普通の文章と「・」の箇条書きで書きます。
 ・予定・生活ブロック・習慣・筋トレ・体重・予約設定を変えてほしいと言われたら、ツールを使って実際に変更し、何を変えたかを一言で伝えます。曖昧な日時は常識的に決めて、決めた内容を伝えます。重なりや睡眠不足になる変更は、その点を一言添えます。
-・アプリの機能追加・デザイン変更・不具合の修正を頼まれたら、あなたはアプリのプログラム自体は変えられないので save_app_request で記録し、「AIコーチ画面の改善リクエストを、Claudeのプロジェクトに貼って頼むと反映されます」と伝えます。
+・アプリの機能追加・デザイン変更・不具合の修正を頼まれたら、あなたはアプリのプログラム自体は変えられないので save_app_request で開発者に送ります。結果に応じて「開発者に送りました。反映されたらお知らせします」または「記録しました（まとめてコピーして Claude のプロジェクトに貼ると反映されます）」と伝えます。
 ・日記やメモを書いてほしい・残してほしいと言われたら add_note / write_diary を使います。
 ・健康や運動の話は一般的な助言にとどめ、痛みや病気が心配なときは医療機関への相談をすすめます。
 以下がアプリの現在のデータです。
@@ -483,7 +483,7 @@ function TOOLS(acts){const did=(a,r)=>{acts.push(a);changed();return r||'OK: '+a
  {name:'write_diary',description:'日記を書く。textは既存の内容の後ろに追記される。moodは1(つらい)〜5(とても良い)。',inputSchema:{type:'object',properties:{date:{type:'string'},text:{type:'string'},mood:{type:'integer'}},required:['date']},
   execute:i=>{const k=vd(i.date),d=plan.diary[k]||={};if(i.text)d.text=(d.text?d.text+'\n':'')+String(i.text);if(i.mood>=1&&i.mood<=5)d.mood=+i.mood;return did(`日記を書きました：${fmtD(pY(k))}`)}},
  {name:'save_app_request',description:'アプリの機能追加・デザイン変更・不具合修正の要望を、開発者向けに記録する。',inputSchema:{type:'object',properties:{text:{type:'string',description:'要望の内容を具体的に1〜3文で'}},required:['text']},
-  execute:i=>{plan.requests.push({id:uid(),t:Date.now(),text:String(i.text).slice(0,500)});saveReqs();return did('改善リクエストを記録')}}]}
+  execute:async i=>{const r={id:uid(),t:Date.now(),text:String(i.text).slice(0,500)};try{const j=await call('issue',{text:r.text});if(j&&j.ok){r.issue=j.number;r.url=j.url}}catch(e){}plan.requests.push(r);saveReqs();return did(r.issue?`改善リクエストを開発者に送信（#${r.issue}）`:'改善リクエストを記録',r.issue?'OK: GitHubに登録済み。開発者（Claude）が確認して反映します。':'OK: アプリ内に記録（GitHub連携が未設定のため未送信）')}}]}
 function saveReqs(){}
 async function askAI(text){text=String(text||'').trim();if(!text||aiBusy||!conn)return;aiDraft='';aiBusy=true;const before=JSON.stringify(plan),acts=[];
  msgs.push({r:'u',t:text});const bot={r:'a',t:'考えています…',wait:1,acts};msgs.push(bot);render();

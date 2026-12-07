@@ -176,6 +176,22 @@ function stt_(audio, mime) {
   if (r.getResponseCode() >= 300) return { ok: false, error: 'openai', message: (j.error && j.error.message) || ('HTTP ' + r.getResponseCode()) };
   return { ok: true, text: j.text || '' };
 }
+// アプリの改善リクエストを GitHub の Issue に登録（スクリプトプロパティ GITHUB_TOKEN が必要）
+const GITHUB_REPO = 'sugar-1015/mylife';
+function issue_(text) {
+  const tok = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
+  if (!tok) return { ok: false, error: 'no_github_token' };
+  text = String(text || '').slice(0, 2000);
+  const r = UrlFetchApp.fetch('https://api.github.com/repos/' + GITHUB_REPO + '/issues', {
+    method: 'post', contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json' },
+    payload: JSON.stringify({ title: '改善リクエスト: ' + text.replace(/\s+/g, ' ').slice(0, 60), body: text + '\n\n（マイライフのAIコーチから登録）' }),
+    muteHttpExceptions: true
+  });
+  const j = JSON.parse(r.getContentText() || '{}');
+  if (r.getResponseCode() >= 300) return { ok: false, error: 'github', message: j.message || ('HTTP ' + r.getResponseCode()) };
+  return { ok: true, number: j.number, url: j.html_url };
+}
 function doPost(e) {
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (x) { return json_({ ok: false, error: 'bad_request' }); }
@@ -194,6 +210,7 @@ function doPost(e) {
       }
       case 'cancel': return json_(cancel_(Number(b.start)));
       case 'ai': return json_(ai_(b.req || {}));
+      case 'issue': return json_(issue_(b.text));
       case 'stt': return json_(stt_(String(b.audio || ''), String(b.mime || '')));
       default: return json_({ ok: false, error: 'action' });
     }
