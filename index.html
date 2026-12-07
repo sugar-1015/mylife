@@ -61,6 +61,7 @@ label>input,label>select,label>textarea{margin-top:4px;color:var(--ink)}
 .daynav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .daynav .d{font:700 clamp(24px,3.6vw,34px) Outfit,"M PLUS Rounded 1c",sans-serif;margin:0 6px;white-space:nowrap}
 .daynav .sp{flex:1}
+.tpl{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 14px}.tpl .chips button{min-height:40px;padding:0 14px}
 .shiftban{display:flex;align-items:center;gap:14px;padding:14px 18px;cursor:pointer;background:linear-gradient(120deg,#2d2a5a,#5b3f8c);color:#fff}.shiftban.on{background:linear-gradient(120deg,#7a2e4a,#c0563a)}.shiftban .ic{font-size:30px}.shiftban div{flex:1;min-width:0}.shiftban p{margin:2px 0 0;opacity:.9;font-size:15px}.shiftban .left{text-align:right;font-size:12px;opacity:.9;line-height:1.3}.shiftban big{font-size:20px;font-weight:800}
 ul.list li.past{opacity:.45}ul.list li.shift .n{font-weight:800}ul.list li{position:relative}ul.list li .x{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:34px;width:34px;padding:0;justify-content:center;border:0;background:none;color:var(--mute);font-size:15px}ul.list li .n{padding-right:34px}
 .strip{position:relative;height:50px;border-radius:14px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
@@ -522,7 +523,7 @@ async function askAI(text){text=String(text||'').trim();if(!text||aiBusy||!conn)
 let undoPlan=null;
 function toast(msg,undo){$('#tmsg').textContent=msg;$('#toast').classList.add('on');$('#tundo').style.display=undo?'':'none';undoPlan=undo||null;clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').classList.remove('on'),6000)}
 function openEv(id,date,hour){if(String(id||'').startsWith('bk'))return bkDlg(+String(id).slice(2));const e=plan.events.find(x=>x.id===id),s=e?new Date(e.start):pY(date||ymd(cur));if(!e)s.setHours(hour??Math.max(9,new Date().getHours()+1),0);const en=e?new Date(e.end):new Date(s.getTime()+60*MIN);
- $('#dlg').innerHTML=`<h2>${e?'予定を編集':'予定を追加'}</h2><form id="ef"><div class="grid" style="grid-template-columns:minmax(0,1fr)"><label>タイトル<input id="ft" required value="${esc(e?.title||'')}" placeholder="例: 歯医者"></label></div>
+ $('#dlg').innerHTML=`<h2>${e?'予定を編集':'予定を追加'}</h2>${e?'':`<div class="tpl"><p class="note" style="margin:0 0 6px">仕事のテンプレート（押すとすぐ入ります）</p><div class="chips">${plan.shp.map((p,i)=>`<button type="button" data-tpl="${i}"><b>シフト${esc(p[0])}</b>&nbsp;${esc(p[1])}–${esc(p[2])}</button>`).join('')}<button type="button" data-tpl="off">休み</button></div><p class="note" style="margin:6px 0 0">時間は「設定」→「生活リズム・シフト」で変えられます。</p></div>`}<form id="ef"><div class="grid" style="grid-template-columns:minmax(0,1fr)"><label>タイトル<input id="ft" required value="${esc(e?.title||'')}" placeholder="例: 歯医者"></label></div>
  <div class="grid" style="margin-top:10px"><label>日付<input type="date" id="fd" required value="${ymd(s)}"></label><label>開始<input type="time" id="fs" required value="${hm(s)}"></label><label>終了<input type="time" id="fe" required value="${hm(en)}"></label>
  <label>種類<select id="fc">${Object.entries(CAT).map(([k,v])=>`<option value="${k}"${(e?.cat||'work')===k?' selected':''}>${v[0]}</option>`).join('')}</select></label></div>
  <label style="margin-top:10px">メモ<input id="fm" value="${esc(e?.memo||'')}"></label><p class="note" id="fw"></p>
@@ -552,6 +553,7 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('button,[data-e
  if(D.ev)return openEv(D.ev);
  if(t.classList.contains('col')&&ev.target===t)return openEv(null,D.col,Math.min(23,Math.floor(ev.offsetY/H)));
  if(D.close!=null)return close();
+ if(D.tpl!=null){const k=$('#fd')?.value||ymd(cur),u=JSON.stringify(plan);if(D.tpl==='off')setShift(k,'','');else{const i=+D.tpl,p=plan.shp[i];setShift(k,p[1],p[2],i)}close();changed();return toast(D.tpl==='off'?`${fmtD(pY(k))}を休みにしました`:`${fmtD(pY(k))}にシフト${plan.shp[+D.tpl][0]}を入れました`,u)}
  if(D.bulk){const u=JSON.stringify(plan),k=D.bulk,n=Date.now(),b0=plan.events.length;if(k==='life')plan.life=[];else plan.events=plan.events.filter(e=>k==='past'?e.end>n:k==='ev'?e.cat==='shift':e.cat!=='shift');changed();return toast(k==='life'?'生活ブロックを全部消しました':`${b0-plan.events.length}件の予定を消しました`,u)}
  if(D.rm){undoPlan=JSON.stringify(plan);const u=undoPlan;plan.events=plan.events.filter(e=>e.id!==D.rm);close();changed();return toast('予定を削除しました',u)}
  const li=t.closest('[data-li]'),x=li&&plan.life.find(y=>y.id===li.dataset.li);
